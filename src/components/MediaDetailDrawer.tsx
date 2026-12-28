@@ -2,11 +2,9 @@ import React, { useEffect, useState } from 'react';
 import {
   ExternalLink,
   Heart,
-  Loader2,
   Pencil,
   Play,
   Plus,
-  RefreshCw,
   Trash2,
   X,
 } from 'lucide-react';
@@ -25,7 +23,6 @@ import {
   extractYouTubeVideoId,
   getYouTubeEmbedUrl,
 } from '../lib/youtube';
-import { requestYouTubeSummary } from '../lib/youtubeApi';
 import { MediaCover } from './MediaCover';
 import { StarRating } from './StarRating';
 
@@ -38,28 +35,8 @@ interface MediaDetailDrawerProps {
   onToggleFavorite: (item: MediaItem) => void;
   onRatingChange: (item: MediaItem, rating: number) => void;
   onStatusChange: (item: MediaItem, status: MediaStatus) => void;
-  onUpdateAiSummary: (item: MediaItem, aiSummary: string) => Promise<void>;
   onAddQuote: (input: QuoteItemInput) => Promise<void>;
   onDeleteQuote: (quoteId: string) => Promise<void>;
-}
-
-function SummaryContent({ text }: { text: string }) {
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  return (
-    <div className="space-y-2.5 text-[14px] leading-relaxed text-[#262626] dark:text-[#D4D4D4]">
-      {lines.map((line, idx) => {
-        if (line.startsWith('- ') || line.startsWith('* ')) {
-          return (
-            <div key={idx} className="flex items-start gap-2.5 pl-0.5">
-              <span className="mt-2 w-1 h-1 rounded-full bg-[#111111] dark:bg-[#F5F5F5] shrink-0" aria-hidden="true" />
-              <span>{line.slice(2)}</span>
-            </div>
-          );
-        }
-        return <p key={idx}>{line}</p>;
-      })}
-    </div>
-  );
 }
 
 export function MediaDetailDrawer({
@@ -71,7 +48,6 @@ export function MediaDetailDrawer({
   onToggleFavorite,
   onRatingChange,
   onStatusChange,
-  onUpdateAiSummary,
   onAddQuote,
   onDeleteQuote,
 }: MediaDetailDrawerProps) {
@@ -81,40 +57,15 @@ export function MediaDetailDrawer({
   const [submittingQuote, setSubmittingQuote] = useState(false);
 
   const [showPlayer, setShowPlayer] = useState(false);
-  const [generatingSummary, setGeneratingSummary] = useState(false);
-  const [summaryError, setSummaryError] = useState('');
 
   useEffect(() => {
     setShowPlayer(false);
-    setSummaryError('');
   }, [item?.id]);
 
   if (!item) return null;
 
   const linkedQuotes = quotes.filter((q) => q.mediaId === item.id);
   const youtubeId = item.type === 'youtube' ? extractYouTubeVideoId(item.url) : null;
-
-  async function handleGenerateAiSummary() {
-    if (!item || !youtubeId) return;
-    setGeneratingSummary(true);
-    setSummaryError('');
-    try {
-      const result = await requestYouTubeSummary({
-        url: item.url,
-        title: item.title,
-        creator: item.creator,
-      });
-      await onUpdateAiSummary(item, result.summary);
-    } catch (err) {
-      setSummaryError(
-        err instanceof Error
-          ? err.message
-          : 'Gagal membuat ringkasan AI. Silakan coba lagi.',
-      );
-    } finally {
-      setGeneratingSummary(false);
-    }
-  }
 
   async function handleSubmitQuote(e: React.FormEvent) {
     e.preventDefault();
@@ -294,54 +245,6 @@ export function MediaDetailDrawer({
                 allowFullScreen
               />
             </div>
-          )}
-
-          {item.type === 'youtube' && (
-            <section className="pt-6 border-t border-[#EAEAEA] dark:border-[#1E1E1E] space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-[11px] font-mono text-[#8A8A8A]">Ringkasan AI</h3>
-                {youtubeId && (
-                  <button
-                    type="button"
-                    disabled={generatingSummary}
-                    onClick={handleGenerateAiSummary}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-full border border-[#DCDCDC] dark:border-[#2A2A2A] text-[#0F0F0F] dark:text-[#F5F5F5] hover:border-[#111111] dark:hover:border-[#F5F5F5] disabled:opacity-50 transition-colors whitespace-nowrap"
-                  >
-                    {generatingSummary ? (
-                      <>
-                        <Loader2 size={11} className="animate-spin" />
-                        Meringkas...
-                      </>
-                    ) : item.aiSummary ? (
-                      <>
-                        <RefreshCw size={11} />
-                        Buat ulang
-                      </>
-                    ) : (
-                      'Ringkas dengan AI'
-                    )}
-                  </button>
-                )}
-              </div>
-
-              {summaryError && (
-                <div className="px-3.5 py-2.5 text-xs rounded-md bg-[#FEF2F2] dark:bg-[#221212] border border-[#FECACA] dark:border-[#4A1D1D] text-[#991B1B] dark:text-[#FCA5A5]">
-                  {summaryError}
-                </div>
-              )}
-
-              {item.aiSummary ? (
-                <div className="p-4 rounded-md bg-[#FAFAFA] dark:bg-[#141414] border border-[#EAEAEA] dark:border-[#222222]">
-                  <SummaryContent text={item.aiSummary} />
-                </div>
-              ) : (
-                <p className="text-sm italic text-[#8A8A8A]">
-                  {youtubeId
-                    ? 'Belum ada ringkasan AI. Klik "Ringkas dengan AI" untuk membuatnya.'
-                    : 'Tambahkan tautan YouTube lewat Edit untuk mengaktifkan ringkasan AI.'}
-                </p>
-              )}
-            </section>
           )}
 
           <section className="pt-6 border-t border-[#EAEAEA] dark:border-[#1E1E1E]">

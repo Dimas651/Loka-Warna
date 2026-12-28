@@ -74,7 +74,6 @@ export async function createMediaItem(uid: string, input: MediaItemInput): Promi
     status: input.status,
     rating: clampNumber(input.rating, 0, 5),
     review: cleanStr(input.review, LIMITS.REVIEW_MAX),
-    aiSummary: cleanStr(input.aiSummary || '', LIMITS.AI_SUMMARY_MAX),
     consumedDate,
     consumedMonth: consumedDate.slice(0, 7),
     year: normalizeYear(input.year),
@@ -106,7 +105,6 @@ export async function updateMediaItem(uid: string, id: string, input: MediaItemI
       status: input.status,
       rating: clampNumber(input.rating, 0, 5),
       review: cleanStr(input.review, LIMITS.REVIEW_MAX),
-      aiSummary: cleanStr(input.aiSummary || '', LIMITS.AI_SUMMARY_MAX),
       consumedDate,
       consumedMonth: consumedDate.slice(0, 7),
       year: normalizeYear(input.year),
@@ -138,18 +136,6 @@ export async function updateMediaRating(uid: string, id: string, rating: number)
   try {
     await updateDoc(doc(db, 'users', uid, 'media', id), {
       rating: clampNumber(rating, 0, 5),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
-}
-
-export async function updateMediaAiSummary(uid: string, id: string, aiSummary: string): Promise<void> {
-  const path = `users/${uid}/media/${id}`;
-  try {
-    await updateDoc(doc(db, 'users', uid, 'media', id), {
-      aiSummary: cleanStr(aiSummary, LIMITS.AI_SUMMARY_MAX),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

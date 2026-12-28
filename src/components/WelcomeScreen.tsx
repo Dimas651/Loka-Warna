@@ -62,7 +62,7 @@ export function WelcomeScreen({
             </h1>
 
             <p className="text-[15px] sm:text-base text-[#666666] dark:text-[#8F8F8F] leading-relaxed max-w-lg">
-              Catat ulasan pribadi, kutipan penting, ringkasan video YouTube dengan AI, dan lihat ritme konsumsimu setiap bulan dalam satu arsip cloud yang rapi.
+              Catat ulasan pribadi, kutipan penting, tautan video YouTube favorit, dan lihat ritme konsumsimu setiap bulan dalam satu arsip cloud yang rapi.
             </p>
 
             {authError && (
@@ -150,16 +150,16 @@ export function WelcomeScreen({
             <div className="overflow-hidden rounded-md aspect-[4/3] bg-[#EAEAEA] dark:bg-[#141414]">
               <img
                 src={COVER_IMAGES.youtube}
-                alt="YouTube & ringkasan AI"
+                alt="YouTube & esai video"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="space-y-1.5">
               <p className="text-[11px] font-mono text-[#8A8A8A] tabular-nums">03</p>
-              <h2 className="font-display text-xl font-normal">YouTube &amp; ringkasan AI</h2>
+              <h2 className="font-display text-xl font-normal">YouTube &amp; esai video</h2>
               <p className="text-sm text-[#666666] dark:text-[#8F8F8F] leading-relaxed">
-                Tempel tautan video dan dapatkan ringkasan poin utama otomatis dalam hitungan detik.
+                Tempel tautan video favoritmu lengkap dengan pratinjau sampul dan pemutar langsung di dalam jurnal.
               </p>
             </div>
           </article>

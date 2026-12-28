@@ -16,7 +16,6 @@ export const LIMITS = {
   CREATOR_MAX: 160,
   CATEGORY_MAX: 80,
   REVIEW_MAX: 4000,
-  AI_SUMMARY_MAX: 4000,
   DURATION_MAX: 60,
   URL_MAX: 500,
   DATE_PATTERN: /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/,
@@ -42,7 +41,6 @@ export interface MediaItem {
   status: MediaStatus;
   rating: number;
   review: string;
-  aiSummary?: string;
   consumedDate: string; // YYYY-MM-DD
   consumedMonth: string; // YYYY-MM
   year: number;
@@ -62,7 +60,6 @@ export interface MediaItemInput {
   status: MediaStatus;
   rating: number;
   review: string;
-  aiSummary?: string;
   consumedDate: string;
   year: number;
   durationOrPages: string;

@@ -45,7 +45,6 @@ import {
   toggleMediaFavorite,
   toggleQuoteFavorite,
   updateFavoriteCreator,
-  updateMediaAiSummary,
   updateMediaItem,
   updateMediaRating,
   updateMediaStatus,
@@ -279,7 +278,26 @@ function KatalogaApp() {
       await signInWithGoogle();
     } catch (error) {
       console.error(error);
-      setAuthError('Gagal masuk dengan Google. Pastikan popup tidak diblokir browser.');
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname;
+        setAuthError(
+          `Domain "${host}" belum diizinkan di Firebase Authentication. Tambahkan domain ini ke Authorized domains di Firebase Console (project: fifth-pager-16t0w).`,
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError('Popup Google diblokir browser. Izinkan popup untuk situs ini lalu coba lagi.');
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthError('Proses masuk dibatalkan sebelum selesai.');
+      } else {
+        setAuthError(
+          code
+            ? `Gagal masuk dengan Google (${code}).`
+            : 'Gagal masuk dengan Google. Periksa konfigurasi Firebase dan popup browser.',
+        );
+      }
     } finally {
       setSigningIn(false);
     }
@@ -397,12 +415,6 @@ function KatalogaApp() {
     if (!uid) return;
     await updateMediaStatus(uid, item.id, status, item.consumedDate);
     showToast(`Status: ${MEDIA_STATUS_LABELS[status]}`);
-  }
-
-  async function handleUpdateAiSummary(item: MediaItem, aiSummary: string) {
-    if (!uid) return;
-    await updateMediaAiSummary(uid, item.id, aiSummary);
-    showToast('Ringkasan AI disimpan');
   }
 
   async function handleAddQuote(input: QuoteItemInput) {
@@ -590,7 +602,7 @@ function KatalogaApp() {
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#111111] dark:border-[#F5F5F5] text-[#111111] dark:text-[#F5F5F5] font-medium hover:bg-[#111111] hover:text-[#FAFAFA] dark:hover:bg-[#F5F5F5] dark:hover:text-[#0A0A0A] transition-colors whitespace-nowrap"
                   >
                     <Plus size={12} />
-                    Ringkas link YouTube
+                    Tambah link YouTube
                   </button>
                 )}
                 <button
@@ -990,7 +1002,6 @@ function KatalogaApp() {
         onToggleFavorite={handleToggleMediaFavorite}
         onRatingChange={handleRatingChange}
         onStatusChange={handleStatusChange}
-        onUpdateAiSummary={handleUpdateAiSummary}
         onAddQuote={handleAddQuote}
         onDeleteQuote={handleDeleteQuote}
       />

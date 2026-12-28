@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Heart, Loader2, PlayCircle, X } from 'lucide-react';
+import { Heart, PlayCircle, X } from 'lucide-react';
 import {
   CATEGORY_PRESETS,
   COVER_IMAGES,
@@ -18,7 +18,6 @@ import {
   extractYouTubeVideoId,
   getYouTubeThumbnailUrl,
 } from '../lib/youtube';
-import { requestYouTubeSummary } from '../lib/youtubeApi';
 import { StarRating } from './StarRating';
 
 interface MediaModalProps {
@@ -50,7 +49,6 @@ export function MediaModal({
   const [status, setStatus] = useState<MediaStatus>('selesai');
   const [rating, setRating] = useState(4);
   const [review, setReview] = useState('');
-  const [aiSummary, setAiSummary] = useState('');
   const [consumedDate, setConsumedDate] = useState(getTodayDateString());
   const [year, setYear] = useState('');
   const [durationOrPages, setDurationOrPages] = useState('');
@@ -58,8 +56,6 @@ export function MediaModal({
   const [coverKey, setCoverKey] = useState<CoverKey>(getDefaultCoverKey(defaultType));
   const [isFavorite, setIsFavorite] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [summarizing, setSummarizing] = useState(false);
-  const [summaryMessage, setSummaryMessage] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -72,7 +68,6 @@ export function MediaModal({
       setStatus(editingItem.status);
       setRating(editingItem.rating);
       setReview(editingItem.review);
-      setAiSummary(editingItem.aiSummary || '');
       setConsumedDate(editingItem.consumedDate);
       setYear(editingItem.year > 0 ? String(editingItem.year) : '');
       setDurationOrPages(editingItem.durationOrPages);
@@ -87,7 +82,6 @@ export function MediaModal({
       setStatus('selesai');
       setRating(4);
       setReview('');
-      setAiSummary('');
       setConsumedDate(getTodayDateString());
       setYear('');
       setDurationOrPages('');
@@ -95,7 +89,6 @@ export function MediaModal({
       setCoverKey(getDefaultCoverKey(defaultType));
       setIsFavorite(false);
     }
-    setSummaryMessage('');
     setError('');
   }, [open, editingItem, defaultType]);
 
@@ -109,52 +102,9 @@ export function MediaModal({
 
   function handleTypeChange(nextType: MediaType) {
     setType(nextType);
-    setSummaryMessage('');
     if (!editingItem) {
       setCategory(CATEGORY_PRESETS[nextType][0]);
       setCoverKey(getDefaultCoverKey(nextType));
-    }
-  }
-
-  async function handleGenerateSummary() {
-    if (!url.trim()) {
-      setError('Tempel tautan video YouTube terlebih dahulu.');
-      return;
-    }
-    if (!extractYouTubeVideoId(url)) {
-      setError('Tautan belum dikenali sebagai video YouTube yang valid (contoh: youtube.com/watch?v=... atau youtu.be/...).');
-      return;
-    }
-
-    setSummarizing(true);
-    setError('');
-    setSummaryMessage('');
-    try {
-      const result = await requestYouTubeSummary({
-        url: url.trim(),
-        title: title.trim(),
-        creator: creator.trim(),
-      });
-      setUrl(result.canonicalUrl);
-      if (result.title && !title.trim()) {
-        setTitle(result.title);
-      }
-      if (result.channelName && !creator.trim()) {
-        setCreator(result.channelName);
-      }
-      if (result.category && (!category.trim() || category === CATEGORY_PRESETS.youtube[0])) {
-        setCategory(result.category);
-      }
-      setAiSummary(result.summary);
-      setSummaryMessage('Ringkasan AI siap. Kamu bisa menyuntingnya sebelum menyimpan.');
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Gagal membuat ringkasan AI. Silakan coba lagi.',
-      );
-    } finally {
-      setSummarizing(false);
     }
   }
 
@@ -186,7 +136,6 @@ export function MediaModal({
           status,
           rating,
           review: review.trim(),
-          aiSummary: aiSummary.trim(),
           consumedDate,
           year: parsedYear,
           durationOrPages: durationOrPages.trim(),
@@ -258,42 +207,25 @@ export function MediaModal({
             ))}
           </div>
 
-          {/* Dedicated YouTube Link & AI Summary */}
+          {/* Dedicated YouTube Link */}
           {type === 'youtube' && (
             <div className="rounded-md p-4 bg-[#FAFAFA] dark:bg-[#0A0A0A] border border-[#EAEAEA] dark:border-[#242424] space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
-                <div className="flex-1 min-w-0">
-                  <label
-                    htmlFor="youtube-link-input"
-                    className="block text-xs text-[#737373] dark:text-[#8A8A8A] mb-1.5"
-                  >
-                    Tautan video YouTube
-                  </label>
-                  <input
-                    id="youtube-link-input"
-                    type="url"
-                    maxLength={LIMITS.URL_MAX}
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    className="w-full px-3.5 py-2 text-sm rounded-md bg-white dark:bg-[#111111] border border-[#E5E5E5] dark:border-[#242424] text-[#0F0F0F] dark:text-[#F5F5F5] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#111111] dark:focus:border-[#F5F5F5]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleGenerateSummary}
-                  disabled={summarizing || !url.trim()}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium rounded-full bg-[#111111] dark:bg-[#F5F5F5] text-[#FAFAFA] dark:text-[#0A0A0A] hover:opacity-85 disabled:opacity-40 transition-opacity whitespace-nowrap shrink-0"
+              <div>
+                <label
+                  htmlFor="youtube-link-input"
+                  className="block text-xs text-[#737373] dark:text-[#8A8A8A] mb-1.5"
                 >
-                  {summarizing ? (
-                    <>
-                      <Loader2 size={13} className="animate-spin" />
-                      Meringkas...
-                    </>
-                  ) : (
-                    'Ringkas dengan AI'
-                  )}
-                </button>
+                  Tautan video YouTube
+                </label>
+                <input
+                  id="youtube-link-input"
+                  type="url"
+                  maxLength={LIMITS.URL_MAX}
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  className="w-full px-3.5 py-2 text-sm rounded-md bg-white dark:bg-[#111111] border border-[#E5E5E5] dark:border-[#242424] text-[#0F0F0F] dark:text-[#F5F5F5] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#111111] dark:focus:border-[#F5F5F5]"
+                />
               </div>
 
               {youtubeId && (
@@ -315,33 +247,6 @@ export function MediaModal({
                   </div>
                 </div>
               )}
-
-              {summaryMessage && (
-                <p className="text-xs text-[#0F0F0F] dark:text-[#F5F5F5]">{summaryMessage}</p>
-              )}
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label
-                    htmlFor="media-ai-summary"
-                    className="block text-xs text-[#737373] dark:text-[#8A8A8A]"
-                  >
-                    Ringkasan AI
-                  </label>
-                  <span className="text-[11px] font-mono text-[#9A9A9A] tabular-nums">
-                    {aiSummary.length}/{LIMITS.AI_SUMMARY_MAX}
-                  </span>
-                </div>
-                <textarea
-                  id="media-ai-summary"
-                  rows={4}
-                  maxLength={LIMITS.AI_SUMMARY_MAX}
-                  value={aiSummary}
-                  onChange={(e) => setAiSummary(e.target.value)}
-                  placeholder="Ringkasan otomatis akan muncul di sini..."
-                  className="w-full px-3.5 py-2.5 text-sm rounded-md bg-white dark:bg-[#111111] border border-[#E5E5E5] dark:border-[#242424] text-[#0F0F0F] dark:text-[#F5F5F5] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#111111] dark:focus:border-[#F5F5F5] leading-relaxed resize-y"
-                />
-              </div>
             </div>
           )}
 
