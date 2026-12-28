@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Loka Warna — Jurnal Film, Buku &amp; YouTube</title>
+    <meta name="description" content="Jurnal pribadi untuk mencatat film, buku, dan video YouTube beserta rating, ulasan, statistik bulanan, kutipan favorit, daftar kreator favorit, mode gelap, dan sinkronisasi cloud." />
+    <meta property="og:title" content="Loka Warna — Jurnal Film, Buku &amp; YouTube" />
+    <meta property="og:description" content="Jurnal pribadi untuk mencatat film, buku, dan video YouTube beserta rating, ulasan, statistik bulanan, kutipan favorit, daftar kreator favorit, mode gelap, dan sinkronisasi cloud." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('kataloga-theme');
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#FAFAFA] text-[#0F0F0F] dark:bg-[#0A0A0A] dark:text-[#F5F5F5] antialiased transition-colors duration-200">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

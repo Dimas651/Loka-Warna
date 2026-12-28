@@ -1,0 +1,210 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUrl(val) {
+      return val is string && val.size() <= 500 && (val.size() == 0 || val.matches('^https?://.+'));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidMediaItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'type', 'creator', 'category', 'status',
+          'rating', 'review', 'consumedDate', 'consumedMonth', 'year',
+          'durationOrPages', 'url', 'coverKey', 'isFavorite',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'type', 'creator', 'category', 'status',
+          'rating', 'review', 'aiSummary', 'consumedDate', 'consumedMonth', 'year',
+          'durationOrPages', 'url', 'coverKey', 'isFavorite',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.type is string && data.type in ['film', 'book', 'youtube']
+        && data.creator is string && data.creator.size() <= 160
+        && data.category is string && data.category.size() <= 80
+        && data.status is string && data.status in ['selesai', 'sedang', 'daftar']
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.review is string && data.review.size() <= 4000
+        && (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 4000))
+        && data.consumedDate is string && data.consumedDate.size() == 10 && data.consumedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.consumedMonth is string && data.consumedMonth.size() == 7 && data.consumedMonth.matches('^[0-9]{4}-[0-9]{2}$')
+        && data.year is number && (data.year == 0 || (data.year >= 1800 && data.year <= 2100))
+        && data.durationOrPages is string && data.durationOrPages.size() <= 60
+        && isValidUrl(data.url)
+        && data.coverKey is string && data.coverKey in ['cinema', 'book', 'youtube', 'coastal', 'none']
+        && data.isFavorite is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuoteItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'text', 'kind', 'mediaId', 'mediaTitle',
+          'mediaType', 'creator', 'pageOrTimestamp', 'isFavorite',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'text', 'kind', 'mediaId', 'mediaTitle',
+          'mediaType', 'creator', 'pageOrTimestamp', 'isFavorite',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+        && data.kind is string && data.kind in ['kutipan', 'catatan']
+        && data.mediaId is string && data.mediaId.size() <= 128 && (data.mediaId.size() == 0 || data.mediaId.matches('^[a-zA-Z0-9_\\-]+$'))
+        && data.mediaTitle is string && data.mediaTitle.size() <= 200
+        && data.mediaType is string && data.mediaType in ['film', 'book', 'youtube']
+        && data.creator is string && data.creator.size() <= 160
+        && data.pageOrTimestamp is string && data.pageOrTimestamp.size() <= 60
+        && data.isFavorite is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFavoriteCreator(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'kind', 'genre', 'note', 'url', 'rating',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'kind', 'genre', 'note', 'url', 'rating',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.kind is string && data.kind in ['penulis', 'channel', 'sutradara']
+        && data.genre is string && data.genre.size() <= 80
+        && data.note is string && data.note.size() <= 1000
+        && isValidUrl(data.url)
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data) {
+      return data.keys().hasAll(['ownerId', 'theme', 'monthlyFilmGoal', 'monthlyBookGoal', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'theme', 'monthlyFilmGoal', 'monthlyBookGoal', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.theme is string && data.theme in ['light', 'dark']
+        && data.monthlyFilmGoal is number && data.monthlyFilmGoal >= 1 && data.monthlyFilmGoal <= 100
+        && data.monthlyBookGoal is number && data.monthlyBookGoal >= 1 && data.monthlyBookGoal <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    // --- User-Scoped Collections ---
+    match /users/{userId} {
+      match /media/{itemId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(itemId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(itemId)
+          && isValidMediaItem(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(itemId)
+          && isValidMediaItem(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['aiSummary', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'consumedDate', 'consumedMonth', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'type', 'creator', 'category', 'status', 'rating',
+              'review', 'aiSummary', 'consumedDate', 'consumedMonth', 'year',
+              'durationOrPages', 'url', 'coverKey', 'isFavorite', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(itemId);
+      }
+
+      match /quotes/{quoteId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(quoteId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(quoteId)
+          && isValidQuoteItem(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(quoteId)
+          && isValidQuoteItem(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'text', 'kind', 'mediaId', 'mediaTitle', 'mediaType',
+              'creator', 'pageOrTimestamp', 'isFavorite', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(quoteId);
+      }
+
+      match /favorites/{favId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(favId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(favId)
+          && isValidFavoriteCreator(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(favId)
+          && isValidFavoriteCreator(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'kind', 'genre', 'note', 'url', 'rating', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(favId);
+      }
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && settingId == 'preferences';
+        allow create: if isVerified() && isOwner(userId) && isValidId(userId) && settingId == 'preferences'
+          && isValidPreferences(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isOwner(userId) && isValidId(userId) && settingId == 'preferences'
+          && isValidPreferences(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'theme', 'monthlyFilmGoal', 'monthlyBookGoal', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && settingId == 'preferences';
+      }
+    }
+  }
+}

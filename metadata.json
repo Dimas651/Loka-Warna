@@ -1,0 +1,6 @@
+{
+  "name": "Kataloga",
+  "description": "Jurnal pribadi untuk mencatat film, buku, dan video YouTube beserta rating, ulasan, statistik bulanan, kutipan favorit, daftar kreator favorit, mode gelap, dan sinkronisasi cloud.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
